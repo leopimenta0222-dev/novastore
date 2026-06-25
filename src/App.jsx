@@ -1,12 +1,49 @@
-// Placeholder temporário — substituído pelo shell/rotas reais na Fase 3.
+import { Routes, Route, useLocation } from 'react-router-dom'
+import { useEffect } from 'react'
+import StoreLayout from './layouts/StoreLayout'
+import OwnerLayout from './components/OwnerLayout'
+import ProtectedRoute from './components/ProtectedRoute'
+import Home from './pages/store/Home'
+import Catalog from './pages/store/Catalog'
+import Product from './pages/store/Product'
+import Favorites from './pages/store/Favorites'
+import Cart from './pages/store/Cart'
+import Checkout from './pages/store/Checkout'
+import OrderConfirmed from './pages/store/OrderConfirmed'
+import Login from './pages/owner/Login'
+import Orders from './pages/owner/Orders'
+import OwnerProducts from './pages/owner/Products'
+import NotFound from './pages/NotFound'
+
+function ScrollTop() {
+  const { pathname } = useLocation()
+  useEffect(() => window.scrollTo({ top: 0 }), [pathname])
+  return null
+}
+
 export default function App() {
   return (
-    <main className="flex min-h-screen flex-col items-center justify-center px-6 text-center">
-      <p className="font-[Archivo] text-xs font-bold uppercase tracking-[0.35em] text-[var(--color-accent)]">
-        Tênis & Streetwear
-      </p>
-      <h1 className="font-[Archivo] mt-3 text-6xl font-black uppercase italic tracking-tight">PISADA</h1>
-      <p className="mt-3 text-[var(--color-muted)]">Loja em construção.</p>
-    </main>
+    <>
+      <ScrollTop />
+      <Routes>
+        <Route element={<StoreLayout />}>
+          <Route path="/" element={<Home />} />
+          <Route path="/produtos" element={<Catalog />} />
+          <Route path="/produto/:id" element={<Product />} />
+          <Route path="/favoritos" element={<Favorites />} />
+          <Route path="/carrinho" element={<Cart />} />
+          <Route path="/checkout" element={<Checkout />} />
+          <Route path="/pedido-confirmado" element={<OrderConfirmed />} />
+        </Route>
+
+        <Route path="/painel/login" element={<Login />} />
+        <Route element={<ProtectedRoute><OwnerLayout /></ProtectedRoute>}>
+          <Route path="/painel" element={<Orders />} />
+          <Route path="/painel/produtos" element={<OwnerProducts />} />
+        </Route>
+
+        <Route path="*" element={<NotFound />} />
+      </Routes>
+    </>
   )
 }

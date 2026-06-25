@@ -1,15 +1,21 @@
 import { createContext, useContext, useState, useEffect, useCallback } from 'react'
-import { cartKey, cartSubtotal, precoFinal } from '../lib/pricing'
+import { cartKey, cartSubtotal, precoFinal, couponDiscount } from '../lib/pricing'
 
 const CartContext = createContext(null)
 const read = () => { try { return JSON.parse(localStorage.getItem('ns.cart')) ?? [] } catch { return [] } }
+const readCoupon = () => { try { return JSON.parse(localStorage.getItem('ns.coupon')) ?? null } catch { return null } }
 
 export function CartProvider({ children }) {
   const [items, setItems] = useState(read)
+  const [coupon, setCoupon] = useState(readCoupon)
 
   useEffect(() => {
     try { localStorage.setItem('ns.cart', JSON.stringify(items)) } catch { /* ignore */ }
   }, [items])
+
+  useEffect(() => {
+    try { localStorage.setItem('ns.coupon', JSON.stringify(coupon)) } catch { /* ignore */ }
+  }, [coupon])
 
   const add = useCallback((product, { tamanho = null, cor = null, qtd = 1 } = {}) => {
     const item = {
@@ -29,7 +35,10 @@ export function CartProvider({ children }) {
   }, [])
 
   const remove = useCallback((key) => setItems((prev) => prev.filter((i) => cartKey(i) !== key)), [])
-  const clear = useCallback(() => setItems([]), [])
+  const clear = useCallback(() => { setItems([]); setCoupon(null) }, [])
+
+  const subtotal = cartSubtotal(items)
+  const desconto = coupon ? couponDiscount(subtotal, coupon.desconto_pct) : 0
 
   const value = {
     items,
@@ -37,8 +46,12 @@ export function CartProvider({ children }) {
     setQty,
     remove,
     clear,
+    coupon,
+    setCoupon,
     count: items.reduce((s, i) => s + i.qtd, 0),
-    subtotal: cartSubtotal(items),
+    subtotal,
+    desconto,
+    total: Math.round((subtotal - desconto) * 100) / 100,
   }
   return <CartContext.Provider value={value}>{children}</CartContext.Provider>
 }

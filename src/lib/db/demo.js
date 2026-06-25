@@ -79,7 +79,8 @@ export const demo = {
       const q = busca.toLowerCase()
       list = list.filter((p) => p.nome.toLowerCase().includes(q) || p.categoria.toLowerCase().includes(q))
     }
-    return list
+    const reviews = loadReviews()
+    return list.map((p) => ({ ...p, reviews: reviews.filter((r) => r.product_id === p.id).map((r) => ({ nota: r.nota })) }))
   },
   getProduct: async (id) => loadProducts().find((p) => p.id === id) ?? null,
   createProduct: async (data) => {

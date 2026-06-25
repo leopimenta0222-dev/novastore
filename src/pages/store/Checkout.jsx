@@ -1,0 +1,169 @@
+import { useState } from 'react'
+import { useNavigate, Link } from 'react-router-dom'
+import { useForm } from 'react-hook-form'
+import { zodResolver } from '@hookform/resolvers/zod'
+import { z } from 'zod'
+import { Lock, CreditCard, ChevronLeft, ShieldCheck } from 'lucide-react'
+import { Container, Button, Card, Field, Input, cx } from '../../components/ui'
+import { useCart } from '../../context/CartProvider'
+import { useToast } from '../../context/ToastProvider'
+import { createOrder, markPaid } from '../../lib/db/orders'
+import { PAYMENT_MODE } from '../../lib/payments'
+import { formatBRL } from '../../lib/format'
+
+const schema = z.object({
+  nome: z.string().trim().min(3, 'Informe seu nome'),
+  email: z.string().trim().email('E-mail inválido'),
+  telefone: z.string().trim().min(8, 'Telefone inválido'),
+  cep: z.string().trim().min(8, 'CEP inválido'),
+  endereco: z.string().trim().min(5, 'Informe o endereço'),
+  cidade: z.string().trim().min(2, 'Cidade'),
+  uf: z.string().trim().min(2, 'UF'),
+})
+
+export default function Checkout() {
+  const { items, subtotal, desconto, total, coupon, clear } = useCart()
+  const toast = useToast()
+  const navigate = useNavigate()
+  const { register, handleSubmit, formState: { errors } } = useForm({ resolver: zodResolver(schema) })
+  const [step, setStep] = useState('dados') // 'dados' | 'pagamento'
+  const [order, setOrder] = useState(null)
+  const [loading, setLoading] = useState(false)
+
+  if (items.length === 0 && !order) {
+    return <Container className="py-20 text-center"><h1 className="font-[Archivo] text-3xl font-bold uppercase">Sacola vazia</h1><Button as={Link} to="/produtos" className="mt-6">Ver tênis</Button></Container>
+  }
+
+  const buildPayload = (dados) => ({
+    cliente_nome: dados.nome, email: dados.email, telefone: dados.telefone,
+    endereco: { cep: dados.cep, rua: dados.endereco, cidade: dados.cidade, uf: dados.uf },
+    subtotal, desconto, total, cupom: coupon?.codigo ?? null,
+    itens: items.map((i) => ({ product_id: i.product_id, produto_nome: i.nome, qtd: i.qtd, preco_unit: i.precoUnit, tamanho: i.tamanho, cor: i.cor })),
+  })
+
+  const onSubmitDados = async (dados) => {
+    setLoading(true)
+    try {
+      const created = await createOrder(buildPayload(dados))
+      setOrder(created)
+      if (PAYMENT_MODE === 'stripe') {
+        const res = await fetch('/api/create-checkout-session', {
+          method: 'POST', headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ order_id: created.id, origin: window.location.origin, itens: items.map((i) => ({ nome: i.nome, preco: i.precoUnit, qtd: i.qtd })) }),
+        })
+        const json = await res.json()
+        if (json.url) { window.location.href = json.url; return }
+        throw new Error(json.error || 'Falha ao iniciar pagamento.')
+      }
+      setStep('pagamento')
+    } catch (e) {
+      toast.show(e?.message || 'Erro ao criar pedido.', 'error')
+    } finally {
+      setLoading(false)
+    }
+  }
+
+  const pagarSimulado = async () => {
+    setLoading(true)
+    await new Promise((r) => setTimeout(r, 1500)) // "processando"
+    try {
+      await markPaid(order.id)
+      clear()
+      navigate(`/pedido-confirmado?order=${order.id}`)
+    } catch (e) {
+      toast.show(e?.message || 'Erro no pagamento.', 'error')
+      setLoading(false)
+    }
+  }
+
+  return (
+    <Container className="py-10">
+      <Link to="/carrinho" className="mb-6 inline-flex items-center gap-1 text-sm text-[var(--color-muted)] hover:text-[var(--color-text)]"><ChevronLeft className="h-4 w-4" /> Voltar à sacola</Link>
+      <h1 className="mb-6 font-[Archivo] text-4xl font-bold uppercase">Checkout</h1>
+
+      <div className="grid gap-6 lg:grid-cols-[1fr_360px]">
+        <div>
+          {step === 'dados' ? (
+            <form onSubmit={handleSubmit(onSubmitDados)} className="space-y-4">
+              <Card className="space-y-4 p-5">
+                <h3 className="font-[Archivo] font-bold uppercase">Seus dados</h3>
+                <Field label="Nome completo" error={errors.nome?.message}><Input {...register('nome')} placeholder="Seu nome" /></Field>
+                <div className="grid gap-4 sm:grid-cols-2">
+                  <Field label="E-mail" error={errors.email?.message}><Input type="email" {...register('email')} placeholder="voce@email.com" /></Field>
+                  <Field label="Telefone" error={errors.telefone?.message}><Input {...register('telefone')} placeholder="(16) 99999-9999" /></Field>
+                </div>
+              </Card>
+              <Card className="space-y-4 p-5">
+                <h3 className="font-[Archivo] font-bold uppercase">Entrega</h3>
+                <div className="grid gap-4 sm:grid-cols-[160px_1fr]">
+                  <Field label="CEP" error={errors.cep?.message}><Input {...register('cep')} placeholder="14290-000" /></Field>
+                  <Field label="Endereço" error={errors.endereco?.message}><Input {...register('endereco')} placeholder="Rua, número, bairro" /></Field>
+                </div>
+                <div className="grid gap-4 sm:grid-cols-[1fr_120px]">
+                  <Field label="Cidade" error={errors.cidade?.message}><Input {...register('cidade')} placeholder="Cidade" /></Field>
+                  <Field label="UF" error={errors.uf?.message}><Input {...register('uf')} placeholder="SP" maxLength={2} /></Field>
+                </div>
+              </Card>
+              <Button type="submit" size="lg" loading={loading} className="w-full">Ir para o pagamento</Button>
+            </form>
+          ) : (
+            <PaymentSimulado total={total} loading={loading} onPay={pagarSimulado} />
+          )}
+        </div>
+
+        <Card className="h-fit p-5">
+          <h3 className="mb-4 font-[Archivo] font-bold uppercase">Seu pedido</h3>
+          <ul className="space-y-3">
+            {items.map((i, idx) => (
+              <li key={idx} className="flex gap-3 text-sm">
+                <div className="h-12 w-12 shrink-0 overflow-hidden rounded-lg bg-[var(--color-surface-2)]">{i.imagem && <img src={i.imagem} alt="" className="h-full w-full object-cover" />}</div>
+                <div className="min-w-0 flex-1">
+                  <div className="truncate">{i.nome}</div>
+                  <div className="text-xs text-[var(--color-muted)]">{i.qtd}× {[i.tamanho, i.cor].filter(Boolean).join(' · ')}</div>
+                </div>
+                <span className="tnum">{formatBRL(i.precoUnit * i.qtd)}</span>
+              </li>
+            ))}
+          </ul>
+          <dl className="mt-4 space-y-2 border-t border-[var(--color-line)] pt-4 text-sm">
+            <div className="flex justify-between"><dt className="text-[var(--color-muted)]">Subtotal</dt><dd className="tnum">{formatBRL(subtotal)}</dd></div>
+            {desconto > 0 && <div className="flex justify-between"><dt className="text-[var(--color-muted)]">Desconto</dt><dd className="tnum text-[var(--color-accent)]">- {formatBRL(desconto)}</dd></div>}
+            <div className="flex justify-between"><dt className="text-[var(--color-muted)]">Frete</dt><dd className="tnum">Grátis</dd></div>
+          </dl>
+          <div className="mt-3 flex items-center justify-between border-t border-[var(--color-line)] pt-3">
+            <span className="font-semibold">Total</span>
+            <span className="tnum font-[Archivo] text-xl font-bold text-[var(--color-accent)]">{formatBRL(total)}</span>
+          </div>
+        </Card>
+      </div>
+    </Container>
+  )
+}
+
+function PaymentSimulado({ total, loading, onPay }) {
+  const [num, setNum] = useState('4242 4242 4242 4242')
+  return (
+    <Card className="p-5">
+      <div className="flex items-center justify-between">
+        <h3 className="font-[Archivo] font-bold uppercase">Pagamento</h3>
+        <span className="flex items-center gap-1 text-xs text-[var(--color-faint)]"><Lock className="h-3.5 w-3.5" /> ambiente de teste</span>
+      </div>
+      <div className="mt-4 space-y-4">
+        <Field label="Número do cartão" hint="Use 4242 4242 4242 4242 (cartão de teste).">
+          <div className="relative">
+            <CreditCard className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[var(--color-faint)]" />
+            <Input value={num} onChange={(e) => setNum(e.target.value)} className="pl-10" inputMode="numeric" />
+          </div>
+        </Field>
+        <div className="grid grid-cols-2 gap-4">
+          <Field label="Validade"><Input placeholder="12/30" defaultValue="12/30" /></Field>
+          <Field label="CVV"><Input placeholder="123" defaultValue="123" /></Field>
+        </div>
+        <Button onClick={onPay} loading={loading} size="lg" className="w-full">
+          {loading ? 'Processando…' : `Pagar ${formatBRL(total)}`}
+        </Button>
+        <p className="flex items-center justify-center gap-1.5 text-xs text-[var(--color-faint)]"><ShieldCheck className="h-3.5 w-3.5" /> Pagamento simulado para demonstração</p>
+      </div>
+    </Card>
+  )
+}

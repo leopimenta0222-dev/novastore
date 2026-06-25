@@ -3,7 +3,7 @@ import { demo } from './demo'
 
 export async function listProducts({ categoria, busca, destaque, activeOnly = true } = {}) {
   if (!isSupabaseConfigured) return demo.listProducts({ categoria, busca, destaque, activeOnly })
-  let q = supabase.from('products').select('*').order('created_at', { ascending: false })
+  let q = supabase.from('products').select('*, reviews(nota)').order('created_at', { ascending: false })
   if (activeOnly) q = q.eq('ativo', true)
   if (destaque) q = q.eq('destaque', true)
   if (categoria && categoria !== 'todos') q = q.eq('categoria', categoria)
