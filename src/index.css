@@ -1,0 +1,69 @@
+@import "tailwindcss";
+
+/* ---- Tokens: NovaStore / Pisada — Asphalt + Heat ---- */
+@theme {
+  --color-ink: #15110f;
+  --color-surface: #1f1a17;
+  --color-surface-2: #2a221d;
+  --color-line: #2f2620;
+  --color-line-strong: #3d322a;
+  --color-text: #f0ebe6;
+  --color-muted: #9a8a7d;
+  --color-faint: #6b5d52;
+  --color-accent: #ff5a1f;
+  --color-accent-ink: #15110f;
+
+  --font-display: "Archivo", sans-serif;
+  --font-body: "Hanken Grotesk", system-ui, sans-serif;
+
+  --shadow-card: 0 18px 44px -22px rgba(0, 0, 0, 0.85);
+}
+
+* {
+  border-color: var(--color-line);
+}
+
+html {
+  scroll-behavior: smooth;
+  -webkit-text-size-adjust: 100%;
+}
+
+body {
+  margin: 0;
+  background: var(--color-ink);
+  color: var(--color-text);
+  font-family: var(--font-body);
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+}
+
+h1, h2, h3, h4 {
+  font-family: var(--font-display);
+  font-weight: 700;
+  line-height: 1.05;
+  margin: 0;
+}
+
+.tnum {
+  font-variant-numeric: tabular-nums;
+}
+
+::selection {
+  background: var(--color-accent);
+  color: #fff;
+}
+
+::-webkit-scrollbar { width: 10px; height: 10px; }
+::-webkit-scrollbar-track { background: var(--color-ink); }
+::-webkit-scrollbar-thumb { background: #332a23; border-radius: 999px; }
+
+@keyframes rise {
+  from { opacity: 0; transform: translateY(12px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+.reveal { animation: rise 0.55s cubic-bezier(0.22, 1, 0.36, 1) both; }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: 0.001ms !important; transition-duration: 0.001ms !important; }
+  html { scroll-behavior: auto; }
+}
