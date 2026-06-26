@@ -1,12 +1,13 @@
 import { useState } from 'react'
 import { NavLink, Outlet, useNavigate, Link } from 'react-router-dom'
-import { Package, ClipboardList, Store, LogOut, Menu, X } from 'lucide-react'
+import { Package, ClipboardList, Store, LogOut, Menu, X, BarChart3 } from 'lucide-react'
 import { cx } from './ui'
 import { useAuth } from '../context/AuthProvider'
 import { isSupabaseConfigured } from '../lib/supabase'
 
 const LINKS = [
-  { to: '/painel', label: 'Pedidos', icon: ClipboardList, end: true },
+  { to: '/painel', label: 'Visão geral', icon: BarChart3, end: true },
+  { to: '/painel/pedidos', label: 'Pedidos', icon: ClipboardList },
   { to: '/painel/produtos', label: 'Produtos', icon: Package },
 ]
 

@@ -3,12 +3,15 @@ const LS_PRODUCTS = 'ns.demo.products'
 const LS_ORDERS = 'ns.demo.orders'
 const LS_REVIEWS = 'ns.demo.reviews'
 const LS_SESSION = 'ns.demo.session'
+const LS_CUSTOMER = 'ns.demo.customer'
+const LS_CUSTOMERS = 'ns.demo.customers'
 
 const uid = () => globalThis.crypto?.randomUUID?.() ?? 'id-' + Math.random().toString(36).slice(2) + Date.now().toString(36)
 const read = (k, fb) => { try { const r = localStorage.getItem(k); return r ? JSON.parse(r) : fb } catch { return fb } }
 const write = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)) } catch { /* ignore */ } }
 
 const img = (id) => `https://images.unsplash.com/photo-${id}?w=800&q=80&auto=format&fit=crop`
+const rint = (min, max) => min + Math.floor(Math.random() * (max - min + 1))
 
 const BASE_PRODUCTS = [
   ['Velocità Pro', 'Tênis de corrida com amortecimento responsivo e cabedal em mesh respirável.', 599, 499, 'Corrida', 24, ['1542291026-7eec264c27ff', '1460353581641-37baddab0fa2'], ['38','39','40','41','42','43'], ['Vermelho','Preto'], true],
@@ -63,7 +66,40 @@ function loadReviews() {
   return r
 }
 const saveProducts = (p) => write(LS_PRODUCTS, p)
-const loadOrders = () => read(LS_ORDERS, [])
+const NAMES = ['Bruno', 'Diego', 'Felipe', 'Gustavo', 'Heitor', 'Igor', 'João', 'Lucas', 'Marcelo', 'Otávio', 'Rafael', 'Tiago', 'Vitor', 'André']
+function seedOrders(products) {
+  const today = new Date(); today.setHours(0, 0, 0, 0)
+  const orders = []
+  for (let i = 0; i < 38; i++) {
+    const d = new Date(today)
+    d.setDate(d.getDate() - rint(0, 29)); d.setHours(rint(9, 21), rint(0, 59), 0, 0)
+    const chosen = [...products].sort(() => Math.random() - 0.5).slice(0, rint(1, 3))
+    let subtotal = 0
+    const itens = chosen.map((p) => {
+      const qtd = rint(1, 2)
+      const pu = p.preco_promo && p.preco_promo < p.preco ? p.preco_promo : p.preco
+      subtotal += pu * qtd
+      return { id: uid(), product_id: p.id, produto_nome: p.nome, qtd, preco_unit: pu, tamanho: p.tamanhos?.[0] ?? null, cor: p.cores?.[0] ?? null }
+    })
+    const frete = subtotal >= 399 ? 0 : 29.9
+    const total = Math.round((subtotal + frete) * 100) / 100
+    const r = Math.random()
+    const status = r < 0.12 ? 'pendente' : r < 0.55 ? 'enviado' : 'pago'
+    orders.push({
+      id: uid(), status, criado_em: d.toISOString(),
+      cliente_nome: `${NAMES[rint(0, NAMES.length - 1)]} ${String.fromCharCode(65 + rint(0, 25))}.`,
+      email: 'cliente@email.com', telefone: null, endereco: null,
+      subtotal: Math.round(subtotal * 100) / 100, desconto: 0, frete, cep: null,
+      total, cupom: null, user_email: null, itens,
+    })
+  }
+  return orders.sort((a, b) => new Date(b.criado_em) - new Date(a.criado_em))
+}
+function loadOrders() {
+  let o = read(LS_ORDERS, null)
+  if (!o) { o = seedOrders(loadProducts()); write(LS_ORDERS, o) }
+  return o
+}
 const saveOrders = (o) => write(LS_ORDERS, o)
 
 const COUPONS = [{ codigo: 'PISADA10', desconto_pct: 10, ativo: true }]
@@ -109,10 +145,13 @@ export const demo = {
       id: uid(), status: 'pendente', criado_em: new Date().toISOString(),
       cliente_nome: payload.cliente_nome, email: payload.email, telefone: payload.telefone,
       endereco: payload.endereco, subtotal: payload.subtotal, desconto: payload.desconto || 0,
-      total: payload.total, cupom: payload.cupom || null, itens: payload.itens,
+      frete: payload.frete || 0, cep: payload.cep || null,
+      total: payload.total, cupom: payload.cupom || null,
+      user_email: payload.user_email || null, itens: payload.itens,
     }
     saveOrders([order, ...loadOrders()]); return order
   },
+  listMyOrders: async (email) => loadOrders().filter((o) => o.user_email && o.user_email === email),
   markPaid: async (orderId) => {
     const orders = loadOrders()
     const order = orders.find((o) => o.id === orderId)
@@ -142,4 +181,26 @@ export const demo = {
   },
   signOut: async () => write(LS_SESSION, null),
   getSession: async () => read(LS_SESSION, null),
+
+  // auth de cliente (demo)
+  customerSignUp: async ({ nome, email, senha }) => {
+    const e = String(email).trim().toLowerCase()
+    if (!nome?.trim() || !e || !senha) throw new Error('Preencha nome, e-mail e senha.')
+    const customers = read(LS_CUSTOMERS, [])
+    if (customers.some((c) => c.email === e)) throw new Error('Já existe uma conta com esse e-mail.')
+    const customer = { nome: nome.trim(), email: e }
+    write(LS_CUSTOMERS, [...customers, { ...customer, senha }])
+    write(LS_CUSTOMER, customer)
+    return customer
+  },
+  customerSignIn: async (email, senha) => {
+    const e = String(email).trim().toLowerCase()
+    const found = read(LS_CUSTOMERS, []).find((c) => c.email === e && c.senha === senha)
+    if (!found) throw new Error('E-mail ou senha inválidos.')
+    const customer = { nome: found.nome, email: found.email }
+    write(LS_CUSTOMER, customer)
+    return customer
+  },
+  customerSignOut: async () => write(LS_CUSTOMER, null),
+  getCustomer: async () => read(LS_CUSTOMER, null),
 }

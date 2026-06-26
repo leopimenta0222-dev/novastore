@@ -3,6 +3,7 @@ import { useParams, Link } from 'react-router-dom'
 import { Heart, Minus, Plus, ShoppingBag, ChevronLeft, Star } from 'lucide-react'
 import { Container, Button, Card, Field, Input, Textarea, Loading, Badge, cx } from '../../components/ui'
 import Stars from '../../components/Stars'
+import RecommendedProducts from '../../components/RecommendedProducts'
 import { useProduct, useReviews, useCreateReview } from '../../hooks/data'
 import { useCart } from '../../context/CartProvider'
 import { useFavorites } from '../../context/FavoritesProvider'
@@ -102,6 +103,7 @@ export default function Product() {
       </div>
 
       <ReviewsSection productId={id} reviews={reviews} rating={rating} />
+      <RecommendedProducts product={product} />
     </Container>
   )
 }

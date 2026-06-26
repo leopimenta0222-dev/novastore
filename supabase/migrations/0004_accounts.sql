@@ -54,5 +54,26 @@ create policy oi_select on order_items for select using (
 create policy oi_write on order_items for all to authenticated using (is_owner()) with check (true);
 create policy oi_insert on order_items for insert with check (true);
 
+-- Redefine create_order para incluir frete, cep e user_id (= usuário logado, se houver)
+create or replace function create_order(p jsonb)
+returns orders language plpgsql security definer set search_path = public as $$
+declare v_order orders; v_item jsonb;
+begin
+  insert into orders (cliente_nome, email, telefone, endereco, subtotal, desconto, frete, cep, total, cupom, user_id)
+  values (
+    p->>'cliente_nome', p->>'email', p->>'telefone', p->'endereco',
+    (p->>'subtotal')::numeric, coalesce((p->>'desconto')::numeric, 0),
+    coalesce((p->>'frete')::numeric, 0), p->>'cep',
+    (p->>'total')::numeric, p->>'cupom', auth.uid()
+  ) returning * into v_order;
+  for v_item in select * from jsonb_array_elements(p->'itens') loop
+    insert into order_items (order_id, product_id, produto_nome, qtd, preco_unit, tamanho, cor)
+    values (v_order.id, (v_item->>'product_id')::uuid, v_item->>'produto_nome',
+            (v_item->>'qtd')::int, (v_item->>'preco_unit')::numeric, v_item->>'tamanho', v_item->>'cor');
+  end loop;
+  return v_order;
+end; $$;
+grant execute on function create_order(jsonb) to anon, authenticated;
+
 -- IMPORTANTE: depois de criar o usuário do dono, marque-o como owner:
 --   update profiles set role = 'owner' where id = '<uid-do-dono>';

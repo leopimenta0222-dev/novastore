@@ -36,3 +36,14 @@ export async function updateOrderStatus(id, status) {
   const { error } = await supabase.from('orders').update({ status }).eq('id', id)
   if (error) throw error
 }
+
+// Pedidos do cliente logado (demo: por e-mail; real: por user_id, protegido por RLS).
+export async function listMyOrders(customer) {
+  if (!customer) return []
+  if (!isSupabaseConfigured) return demo.listMyOrders(customer.email)
+  let q = supabase.from('orders').select('*, order_items(*)').order('criado_em', { ascending: false })
+  if (customer.id) q = q.eq('user_id', customer.id)
+  const { data, error } = await q
+  if (error) throw error
+  return (data ?? []).map(mapItems)
+}

@@ -10,7 +10,10 @@ import Favorites from './pages/store/Favorites'
 import Cart from './pages/store/Cart'
 import Checkout from './pages/store/Checkout'
 import OrderConfirmed from './pages/store/OrderConfirmed'
+import CustomerLogin from './pages/store/CustomerLogin'
+import Account from './pages/store/Account'
 import Login from './pages/owner/Login'
+import Overview from './pages/owner/Overview'
 import Orders from './pages/owner/Orders'
 import OwnerProducts from './pages/owner/Products'
 import NotFound from './pages/NotFound'
@@ -34,11 +37,14 @@ export default function App() {
           <Route path="/carrinho" element={<Cart />} />
           <Route path="/checkout" element={<Checkout />} />
           <Route path="/pedido-confirmado" element={<OrderConfirmed />} />
+          <Route path="/entrar" element={<CustomerLogin />} />
+          <Route path="/conta" element={<Account />} />
         </Route>
 
         <Route path="/painel/login" element={<Login />} />
         <Route element={<ProtectedRoute><OwnerLayout /></ProtectedRoute>}>
-          <Route path="/painel" element={<Orders />} />
+          <Route path="/painel" element={<Overview />} />
+          <Route path="/painel/pedidos" element={<Orders />} />
           <Route path="/painel/produtos" element={<OwnerProducts />} />
         </Route>
 

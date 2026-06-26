@@ -5,6 +5,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import './index.css'
 import App from './App.jsx'
 import { AuthProvider } from './context/AuthProvider'
+import { CustomerAuthProvider } from './context/CustomerAuthProvider'
 import { CartProvider } from './context/CartProvider'
 import { FavoritesProvider } from './context/FavoritesProvider'
 import { ToastProvider } from './context/ToastProvider'
@@ -18,13 +19,15 @@ createRoot(document.getElementById('root')).render(
     <QueryClientProvider client={queryClient}>
       <BrowserRouter>
         <AuthProvider>
-          <CartProvider>
-            <FavoritesProvider>
-              <ToastProvider>
-                <App />
-              </ToastProvider>
-            </FavoritesProvider>
-          </CartProvider>
+          <CustomerAuthProvider>
+            <CartProvider>
+              <FavoritesProvider>
+                <ToastProvider>
+                  <App />
+                </ToastProvider>
+              </FavoritesProvider>
+            </CartProvider>
+          </CustomerAuthProvider>
         </AuthProvider>
       </BrowserRouter>
     </QueryClientProvider>

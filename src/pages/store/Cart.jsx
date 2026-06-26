@@ -9,7 +9,7 @@ import { cartKey } from '../../lib/pricing'
 import { formatBRL } from '../../lib/format'
 
 export default function Cart() {
-  const { items, setQty, remove, subtotal, desconto, total, coupon, setCoupon } = useCart()
+  const { items, setQty, remove, subtotal, desconto, total, coupon, setCoupon, cep, setFreteCep, shipping, frete } = useCart()
   const toast = useToast()
   const navigate = useNavigate()
   const [codigo, setCodigo] = useState('')
@@ -94,11 +94,24 @@ export default function Cart() {
           </Card>
 
           <Card className="p-5">
+            <h3 className="font-[Archivo] font-bold uppercase">Frete</h3>
+            <div className="mt-3 flex gap-2">
+              <Input value={cep} onChange={(e) => setFreteCep(e.target.value)} placeholder="Seu CEP" inputMode="numeric" className="h-11" maxLength={9} />
+            </div>
+            {cep && shipping && (
+              <p className="mt-2 text-xs text-[var(--color-muted)]">
+                {shipping.regiao} · {frete === 0 ? 'frete grátis' : `${formatBRL(frete)}`} · até {shipping.prazo} dias úteis
+              </p>
+            )}
+            {cep && !shipping && <p className="mt-2 text-xs text-[var(--color-faint)]">Digite um CEP válido (8 dígitos).</p>}
+          </Card>
+
+          <Card className="p-5">
             <h3 className="mb-4 font-[Archivo] font-bold uppercase">Resumo</h3>
             <dl className="space-y-2.5 text-sm">
               <Row label="Subtotal" value={formatBRL(subtotal)} />
               {desconto > 0 && <Row label="Desconto" value={`- ${formatBRL(desconto)}`} accent />}
-              <Row label="Frete" value="Grátis" />
+              <Row label="Frete" value={!cep || !shipping ? '—' : frete === 0 ? 'Grátis' : formatBRL(frete)} />
             </dl>
             <div className="mt-4 flex items-center justify-between border-t border-[var(--color-line)] pt-4">
               <span className="font-semibold">Total</span>

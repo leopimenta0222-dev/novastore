@@ -6,6 +6,7 @@ import { z } from 'zod'
 import { Lock, CreditCard, ChevronLeft, ShieldCheck } from 'lucide-react'
 import { Container, Button, Card, Field, Input, cx } from '../../components/ui'
 import { useCart } from '../../context/CartProvider'
+import { useCustomer } from '../../context/CustomerAuthProvider'
 import { useToast } from '../../context/ToastProvider'
 import { createOrder, markPaid } from '../../lib/db/orders'
 import { PAYMENT_MODE } from '../../lib/payments'
@@ -22,10 +23,14 @@ const schema = z.object({
 })
 
 export default function Checkout() {
-  const { items, subtotal, desconto, total, coupon, clear } = useCart()
+  const { items, subtotal, desconto, total, frete, cep, coupon, clear } = useCart()
+  const { customer } = useCustomer()
   const toast = useToast()
   const navigate = useNavigate()
-  const { register, handleSubmit, formState: { errors } } = useForm({ resolver: zodResolver(schema) })
+  const { register, handleSubmit, formState: { errors } } = useForm({
+    resolver: zodResolver(schema),
+    defaultValues: { nome: customer?.nome || '', email: customer?.email || '', cep: cep || '' },
+  })
   const [step, setStep] = useState('dados') // 'dados' | 'pagamento'
   const [order, setOrder] = useState(null)
   const [loading, setLoading] = useState(false)
@@ -37,7 +42,8 @@ export default function Checkout() {
   const buildPayload = (dados) => ({
     cliente_nome: dados.nome, email: dados.email, telefone: dados.telefone,
     endereco: { cep: dados.cep, rua: dados.endereco, cidade: dados.cidade, uf: dados.uf },
-    subtotal, desconto, total, cupom: coupon?.codigo ?? null,
+    subtotal, desconto, frete, cep: dados.cep, total, cupom: coupon?.codigo ?? null,
+    user_email: customer?.email ?? null,
     itens: items.map((i) => ({ product_id: i.product_id, produto_nome: i.nome, qtd: i.qtd, preco_unit: i.precoUnit, tamanho: i.tamanho, cor: i.cor })),
   })
 
@@ -128,7 +134,7 @@ export default function Checkout() {
           <dl className="mt-4 space-y-2 border-t border-[var(--color-line)] pt-4 text-sm">
             <div className="flex justify-between"><dt className="text-[var(--color-muted)]">Subtotal</dt><dd className="tnum">{formatBRL(subtotal)}</dd></div>
             {desconto > 0 && <div className="flex justify-between"><dt className="text-[var(--color-muted)]">Desconto</dt><dd className="tnum text-[var(--color-accent)]">- {formatBRL(desconto)}</dd></div>}
-            <div className="flex justify-between"><dt className="text-[var(--color-muted)]">Frete</dt><dd className="tnum">Grátis</dd></div>
+            <div className="flex justify-between"><dt className="text-[var(--color-muted)]">Frete{cep ? ` (${cep})` : ''}</dt><dd className="tnum">{!cep ? '—' : frete === 0 ? 'Grátis' : formatBRL(frete)}</dd></div>
           </dl>
           <div className="mt-3 flex items-center justify-between border-t border-[var(--color-line)] pt-3">
             <span className="font-semibold">Total</span>

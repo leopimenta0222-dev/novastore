@@ -16,7 +16,11 @@ export async function signOut() {
 export async function getSession() {
   if (!isSupabaseConfigured) return demo.getSession()
   const { data } = await supabase.auth.getSession()
-  return data.session
+  const session = data.session
+  if (!session) return null
+  // O painel é só do dono: a sessão só vale aqui se o papel for 'owner'.
+  const { data: profile } = await supabase.from('profiles').select('role').eq('id', session.user.id).single()
+  return profile?.role === 'owner' ? session : null
 }
 
 export function onAuthChange(callback) {
