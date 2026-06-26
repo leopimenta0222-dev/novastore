@@ -25,7 +25,18 @@ portfólio construído como uma loja real — um dos trabalhos mais pedidos no f
 - **Favoritos (wishlist)** com página dedicada.
 - Tela de pedido confirmado.
 
+**Conta de cliente (2.0)**
+- Cadastro/login do cliente e página **"Meus pedidos"** com histórico.
+- No checkout, cliente logado já tem os dados pré-preenchidos.
+
+**Loja — extras (2.0)**
+- **Recomendados** na página do produto ("quem comprou também levou" + mesma categoria).
+- **Frete por CEP** (faixa de região + frete grátis acima de R$ 399) no carrinho/checkout.
+- **Busca com autocomplete** no topo (sugestões com foto e preço).
+
 **Painel do dono (login)**
+- **Visão geral (2.0):** faturamento, pedidos pagos, ticket médio, itens vendidos +
+  gráfico de vendas e top produtos.
 - **Produtos:** CRUD completo com **upload de imagem** (Supabase Storage), variações,
   destaque e estoque.
 - **Pedidos:** lista com detalhes e **status editável** (pendente → pago → enviado).
@@ -33,6 +44,12 @@ portfólio construído como uma loja real — um dos trabalhos mais pedidos no f
 | Produto | Checkout | Painel | Mobile |
 |---|---|---|---|
 | ![](docs/screenshots/02-produto.png) | ![](docs/screenshots/03-checkout.png) | ![](docs/screenshots/04-painel.png) | ![](docs/screenshots/05-mobile.png) |
+
+**Novidades 2.0 — painel de métricas e conta de cliente:**
+
+| Painel de métricas | Minha conta |
+|---|---|
+| ![](docs/screenshots/06-painel-metricas.png) | ![](docs/screenshots/07-minha-conta.png) |
 
 ---
 
