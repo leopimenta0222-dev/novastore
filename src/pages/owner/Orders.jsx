@@ -2,16 +2,20 @@ import { useState, useMemo } from 'react'
 import { ChevronDown, ClipboardList, Package } from 'lucide-react'
 import { Card, Badge, Select, Loading, EmptyState, cx } from '../../components/ui'
 import { useOrders, useUpdateOrderStatus } from '../../hooks/data'
+import { useLang } from '../../context/LangProvider'
+import { statusLabel } from '../../lib/translations'
 import { formatBRL, formatDateTime } from '../../lib/format'
 
 const STATUSES = ['pendente', 'pago', 'enviado', 'cancelado']
-const FILTERS = [{ v: 'todos', l: 'Todos' }, ...STATUSES.map((s) => ({ v: s, l: s[0].toUpperCase() + s.slice(1) }))]
 
 export default function Orders() {
+  const { lang, t } = useLang()
   const { data: orders, isLoading } = useOrders()
   const updateStatus = useUpdateOrderStatus()
   const [filter, setFilter] = useState('todos')
   const [expanded, setExpanded] = useState(null)
+
+  const FILTERS = [{ v: 'todos', l: t('orders.all') }, ...STATUSES.map((s) => ({ v: s, l: statusLabel(lang, s) }))]
 
   const rows = useMemo(() => {
     let list = orders ?? []
@@ -25,8 +29,8 @@ export default function Orders() {
     <div>
       <div className="mb-6 flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
         <div>
-          <h1 className="font-[Archivo] text-3xl font-bold uppercase sm:text-4xl">Pedidos</h1>
-          <p className="mt-1 text-sm text-[var(--color-muted)]">Acompanhe e atualize o status das vendas.</p>
+          <h1 className="font-[Archivo] text-3xl font-bold uppercase sm:text-4xl">{t('orders.title')}</h1>
+          <p className="mt-1 text-sm text-[var(--color-muted)]">{t('orders.subtitle')}</p>
         </div>
         <Select value={filter} onChange={(e) => setFilter(e.target.value)} className="h-10 sm:w-48">
           {FILTERS.map((f) => <option key={f.v} value={f.v}>{f.l}</option>)}
@@ -34,7 +38,7 @@ export default function Orders() {
       </div>
 
       {rows.length === 0 ? (
-        <EmptyState icon={ClipboardList} title="Nenhum pedido" text="Os pedidos da loja aparecem aqui." />
+        <EmptyState icon={ClipboardList} title={t('orders.emptyTitle')} text={t('orders.emptyText')} />
       ) : (
         <Card className="divide-y divide-[var(--color-line)]">
           {rows.map((o) => (
@@ -49,9 +53,9 @@ export default function Orders() {
                 </button>
                 <div className="flex items-center gap-3 pl-7 sm:pl-0">
                   <span className="tnum font-[Archivo] font-bold">{formatBRL(o.total)}</span>
-                  <Badge tone={o.status}>{o.status}</Badge>
+                  <Badge tone={o.status}>{statusLabel(lang, o.status)}</Badge>
                   <Select value={o.status} onChange={(e) => updateStatus.mutate({ id: o.id, status: e.target.value })} className="h-9 w-32 text-sm">
-                    {STATUSES.map((s) => <option key={s} value={s}>{s}</option>)}
+                    {STATUSES.map((s) => <option key={s} value={s}>{statusLabel(lang, s)}</option>)}
                   </Select>
                 </div>
               </div>
@@ -59,7 +63,7 @@ export default function Orders() {
                 <div className="bg-[var(--color-surface-2)] px-4 py-3 sm:px-11">
                   <div className="grid gap-4 sm:grid-cols-2">
                     <div>
-                      <div className="mb-1 text-xs uppercase tracking-wide text-[var(--color-faint)]">Itens</div>
+                      <div className="mb-1 text-xs uppercase tracking-wide text-[var(--color-faint)]">{t('orders.items')}</div>
                       <ul className="space-y-1 text-sm">
                         {(o.itens ?? []).map((i, idx) => (
                           <li key={idx} className="flex justify-between text-[var(--color-muted)]">
@@ -70,10 +74,10 @@ export default function Orders() {
                       </ul>
                     </div>
                     <div className="text-sm">
-                      <div className="mb-1 text-xs uppercase tracking-wide text-[var(--color-faint)]">Entrega</div>
+                      <div className="mb-1 text-xs uppercase tracking-wide text-[var(--color-faint)]">{t('orders.delivery')}</div>
                       <p className="text-[var(--color-muted)]">{o.email}{o.telefone ? ` · ${o.telefone}` : ''}</p>
                       {o.endereco && <p className="text-[var(--color-muted)]">{o.endereco.rua}, {o.endereco.cidade}/{o.endereco.uf} · {o.endereco.cep}</p>}
-                      {o.cupom && <p className="mt-1 text-[var(--color-accent)]">Cupom: {o.cupom}</p>}
+                      {o.cupom && <p className="mt-1 text-[var(--color-accent)]">{t('orders.coupon')}: {o.cupom}</p>}
                     </div>
                   </div>
                 </div>

@@ -2,8 +2,10 @@ import { useMemo } from 'react'
 import ProductCard from './ProductCard'
 import { useProducts, useOrders } from '../hooks/data'
 import { alsoBought, sameCategory } from '../lib/recommend'
+import { useLang } from '../context/LangProvider'
 
 export default function RecommendedProducts({ product }) {
+  const { t } = useLang()
   const { data: products } = useProducts({})
   const { data: orders } = useOrders()
 
@@ -19,7 +21,7 @@ export default function RecommendedProducts({ product }) {
 
   return (
     <section className="mt-14 border-t border-[var(--color-line)] pt-10">
-      <h2 className="mb-6 font-[Archivo] text-2xl font-bold uppercase">Você também pode gostar</h2>
+      <h2 className="mb-6 font-[Archivo] text-2xl font-bold uppercase">{t('recommend.title')}</h2>
       <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
         {recs.map((p) => <ProductCard key={p.id} product={p} />)}
       </div>

@@ -7,50 +7,55 @@ const LS_CUSTOMER = 'ns.demo.customer'
 const LS_CUSTOMERS = 'ns.demo.customers'
 
 const uid = () => globalThis.crypto?.randomUUID?.() ?? 'id-' + Math.random().toString(36).slice(2) + Date.now().toString(36)
+// Error carrying a stable `code` so the UI can localize it (message is a pt fallback).
+const codedError = (code, message) => Object.assign(new Error(message), { code })
 const read = (k, fb) => { try { const r = localStorage.getItem(k); return r ? JSON.parse(r) : fb } catch { return fb } }
 const write = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)) } catch { /* ignore */ } }
 
 const img = (id) => `https://images.unsplash.com/photo-${id}?w=800&q=80&auto=format&fit=crop`
 const rint = (min, max) => min + Math.floor(Math.random() * (max - min + 1))
 
+// Each product carries a Portuguese description and an English one (descricao_en).
+// Category values stay canonical (Portuguese) and are localized at display time.
 const BASE_PRODUCTS = [
-  ['Velocità Pro', 'Tênis de corrida com amortecimento responsivo e cabedal em mesh respirável.', 599, 499, 'Corrida', 24, ['1542291026-7eec264c27ff', '1460353581641-37baddab0fa2'], ['38','39','40','41','42','43'], ['Vermelho','Preto'], true],
-  ['Aero Run', 'Leve e ventilado, feito pra quilometragem diária sem peso nos pés.', 459, null, 'Corrida', 30, ['1606107557195-0e29a4b5b4aa'], ['38','39','40','41','42','43','44'], ['Branco','Laranja'], false],
-  ['Street King High', 'Cano alto com travamento no tornozelo. Presença na quadra e na rua.', 829, null, 'Basquete', 16, ['1600185365926-3a2ce3cdb9eb'], ['39','40','41','42','43','44'], ['Preto'], true],
-  ['Court Classic', 'O clássico de quadra reinventado em couro premium.', 699, null, 'Basquete', 20, ['1525966222134-fcfa99b8ae77'], ['39','40','41','42','43'], ['Branco','Vermelho'], false],
-  ['Daily Canvas', 'Lona casual pro dia a dia. Combina com tudo, custa pouco.', 299, 249, 'Casual', 40, ['1539185441755-769473a23570'], ['37','38','39','40','41','42'], ['Branco','Preto','Bege'], false],
-  ['Urban Suede', 'Camurça macia e solado robusto. Streetwear com pegada premium.', 559, null, 'Casual', 22, ['1595950653106-6c9ebd614d3a'], ['38','39','40','41','42','43'], ['Marrom','Cinza'], false],
-  ['Skate Deck Pro', 'Sola vulcanizada e reforço nas áreas de atrito. Feito pro grind.', 459, null, 'Skate', 26, ['1525966222134-fcfa99b8ae77'], ['38','39','40','41','42','43'], ['Preto','Branco'], false],
-  ['Grind Low', 'Perfil baixo, máxima sensibilidade no shape. Resistente a quedas.', 419, null, 'Skate', 18, ['1556906781-9a412961c28c'], ['38','39','40','41','42'], ['Laranja','Preto'], false],
-  ['Cloud Walker', 'Espuma de alto retorno que parece andar nas nuvens.', 749, null, 'Corrida', 21, ['1514989940723-e8e51635b782'], ['39','40','41','42','43','44'], ['Azul','Branco'], true],
-  ['Retro 84', 'Inspiração oitentista, paleta vintage. Ícone que voltou.', 649, 549, 'Casual', 19, ['1549298916-b41d501d3772'], ['38','39','40','41','42','43'], ['Branco','Vermelho','Azul'], false],
-  ['Slam Dunk Mid', 'Médio cano com amortecimento de impacto pra saltos.', 779, null, 'Basquete', 14, ['1608231387042-66d1773070a5'], ['40','41','42','43','44'], ['Branco','Verde'], false],
-  ['Concrete Skate', 'Durabilidade pra encarar o concreto todo dia.', 389, null, 'Skate', 28, ['1600185365926-3a2ce3cdb9eb'], ['38','39','40','41','42','43'], ['Cinza','Preto'], false],
-  ['Marathon Elite', 'Placa de carbono e leveza extrema. Pra quebrar recordes.', 899, null, 'Corrida', 12, ['1551107696-a4b0c5a0d9a2'], ['39','40','41','42','43'], ['Amarelo','Preto'], true],
-  ['Minimal White', 'Tênis branco minimalista, costura limpa. Versátil e elegante.', 529, null, 'Casual', 33, ['1597045566677-8cf032ed6634'], ['37','38','39','40','41','42','43'], ['Branco'], false],
+  ['Velocità Pro', 'Tênis de corrida com amortecimento responsivo e cabedal em mesh respirável.', 'Running shoe with responsive cushioning and a breathable mesh upper.', 599, 499, 'Corrida', 24, ['1542291026-7eec264c27ff', '1460353581641-37baddab0fa2'], ['38','39','40','41','42','43'], ['Vermelho','Preto'], true],
+  ['Aero Run', 'Leve e ventilado, feito pra quilometragem diária sem peso nos pés.', 'Light and airy, built for daily mileage with no weight on your feet.', 459, null, 'Corrida', 30, ['1606107557195-0e29a4b5b4aa'], ['38','39','40','41','42','43','44'], ['Branco','Laranja'], false],
+  ['Street King High', 'Cano alto com travamento no tornozelo. Presença na quadra e na rua.', 'High-top with ankle lockdown. Presence on the court and in the street.', 829, null, 'Basquete', 16, ['1600185365926-3a2ce3cdb9eb'], ['39','40','41','42','43','44'], ['Preto'], true],
+  ['Court Classic', 'O clássico de quadra reinventado em couro premium.', 'The court classic reimagined in premium leather.', 699, null, 'Basquete', 20, ['1525966222134-fcfa99b8ae77'], ['39','40','41','42','43'], ['Branco','Vermelho'], false],
+  ['Daily Canvas', 'Lona casual pro dia a dia. Combina com tudo, custa pouco.', 'Casual canvas for everyday wear. Goes with everything, easy on the wallet.', 299, 249, 'Casual', 40, ['1539185441755-769473a23570'], ['37','38','39','40','41','42'], ['Branco','Preto','Bege'], false],
+  ['Urban Suede', 'Camurça macia e solado robusto. Streetwear com pegada premium.', 'Soft suede and a rugged sole. Streetwear with a premium edge.', 559, null, 'Casual', 22, ['1595950653106-6c9ebd614d3a'], ['38','39','40','41','42','43'], ['Marrom','Cinza'], false],
+  ['Skate Deck Pro', 'Sola vulcanizada e reforço nas áreas de atrito. Feito pro grind.', 'Vulcanized sole with reinforced wear zones. Made for the grind.', 459, null, 'Skate', 26, ['1525966222134-fcfa99b8ae77'], ['38','39','40','41','42','43'], ['Preto','Branco'], false],
+  ['Grind Low', 'Perfil baixo, máxima sensibilidade no shape. Resistente a quedas.', 'Low profile for maximum board feel. Built to take a beating.', 419, null, 'Skate', 18, ['1556906781-9a412961c28c'], ['38','39','40','41','42'], ['Laranja','Preto'], false],
+  ['Cloud Walker', 'Espuma de alto retorno que parece andar nas nuvens.', 'High-rebound foam that feels like walking on clouds.', 749, null, 'Corrida', 21, ['1514989940723-e8e51635b782'], ['39','40','41','42','43','44'], ['Azul','Branco'], true],
+  ['Retro 84', 'Inspiração oitentista, paleta vintage. Ícone que voltou.', 'Eighties-inspired with a vintage palette. An icon that came back.', 649, 549, 'Casual', 19, ['1549298916-b41d501d3772'], ['38','39','40','41','42','43'], ['Branco','Vermelho','Azul'], false],
+  ['Slam Dunk Mid', 'Médio cano com amortecimento de impacto pra saltos.', 'Mid-top with impact cushioning for jumps.', 779, null, 'Basquete', 14, ['1608231387042-66d1773070a5'], ['40','41','42','43','44'], ['Branco','Verde'], false],
+  ['Concrete Skate', 'Durabilidade pra encarar o concreto todo dia.', 'Durability to face the concrete every single day.', 389, null, 'Skate', 28, ['1600185365926-3a2ce3cdb9eb'], ['38','39','40','41','42','43'], ['Cinza','Preto'], false],
+  ['Marathon Elite', 'Placa de carbono e leveza extrema. Pra quebrar recordes.', 'Carbon plate and extreme lightness. Made to break records.', 899, null, 'Corrida', 12, ['1551107696-a4b0c5a0d9a2'], ['39','40','41','42','43'], ['Amarelo','Preto'], true],
+  ['Minimal White', 'Tênis branco minimalista, costura limpa. Versátil e elegante.', 'Minimalist white sneaker with clean stitching. Versatile and elegant.', 529, null, 'Casual', 33, ['1597045566677-8cf032ed6634'], ['37','38','39','40','41','42','43'], ['Branco'], false],
 ]
 
+// [product, name, rating, comment_pt, comment_en]
 const BASE_REVIEWS = [
-  ['Velocità Pro', 'Rafael M.', 5, 'Absurdo de confortável, corri 10k sem sentir.'],
-  ['Velocità Pro', 'Bia S.', 4, 'Lindo e leve. Veio meio justo, peça meio número acima.'],
-  ['Street King High', 'Jonas P.', 5, 'Firmeza no tornozelo perfeita pro basquete.'],
-  ['Daily Canvas', 'Carla T.', 5, 'Custo-benefício imbatível, uso todo dia.'],
-  ['Cloud Walker', 'Diego L.', 4, 'Macio demais, parece travesseiro no pé.'],
-  ['Retro 84', 'Marina G.', 5, 'Estiloso e cheio de personalidade, recebi vários elogios.'],
-  ['Marathon Elite', 'Henrique V.', 5, 'Rápido de verdade, vale cada centavo.'],
-  ['Urban Suede', 'Tiago R.', 4, 'Camurça top, só cuidar pra não sujar.'],
+  ['Velocità Pro', 'Rafael M.', 5, 'Absurdo de confortável, corri 10k sem sentir.', 'Insanely comfortable, ran 10k without even noticing.'],
+  ['Velocità Pro', 'Bia S.', 4, 'Lindo e leve. Veio meio justo, peça meio número acima.', 'Beautiful and light. Runs a bit tight, order half a size up.'],
+  ['Street King High', 'Jonas P.', 5, 'Firmeza no tornozelo perfeita pro basquete.', 'Perfect ankle support for basketball.'],
+  ['Daily Canvas', 'Carla T.', 5, 'Custo-benefício imbatível, uso todo dia.', 'Unbeatable value, I wear them every day.'],
+  ['Cloud Walker', 'Diego L.', 4, 'Macio demais, parece travesseiro no pé.', 'So soft, feels like a pillow on your feet.'],
+  ['Retro 84', 'Marina G.', 5, 'Estiloso e cheio de personalidade, recebi vários elogios.', 'Stylish and full of character, got tons of compliments.'],
+  ['Marathon Elite', 'Henrique V.', 5, 'Rápido de verdade, vale cada centavo.', 'Genuinely fast, worth every penny.'],
+  ['Urban Suede', 'Tiago R.', 4, 'Camurça top, só cuidar pra não sujar.', 'Great suede, just be careful not to get it dirty.'],
 ]
 
 function seedProducts() {
   return BASE_PRODUCTS.map((p, i) => ({
-    id: 'p' + (i + 1), nome: p[0], descricao: p[1], preco: p[2], preco_promo: p[3], categoria: p[4],
-    estoque: p[5], imagens: p[6].map(img), tamanhos: p[7], cores: p[8], destaque: p[9], ativo: true,
+    id: 'p' + (i + 1), nome: p[0], descricao: p[1], descricao_en: p[2], preco: p[3], preco_promo: p[4], categoria: p[5],
+    estoque: p[6], imagens: p[7].map(img), tamanhos: p[8], cores: p[9], destaque: p[10], ativo: true,
     created_at: new Date().toISOString(),
   }))
 }
 function seedReviews(products) {
-  return BASE_REVIEWS.map(([prod, nome, nota, comentario]) => ({
-    id: uid(), product_id: products.find((x) => x.nome === prod)?.id, nome, nota, comentario,
+  return BASE_REVIEWS.map(([prod, nome, nota, comentario, comentario_en]) => ({
+    id: uid(), product_id: products.find((x) => x.nome === prod)?.id, nome, nota, comentario, comentario_en,
     criado_em: new Date().toISOString(),
   }))
 }
@@ -177,7 +182,7 @@ export const demo = {
     if (email?.trim().toLowerCase() === 'dono@pisada.com' && password === 'pisada123') {
       const s = { user: { email: 'dono@pisada.com' }, demo: true }; write(LS_SESSION, s); return s
     }
-    throw new Error('E-mail ou senha inválidos. (demo: dono@pisada.com / pisada123)')
+    throw codedError('err.invalidCredentialsDemo', 'E-mail ou senha inválidos. (demo: dono@pisada.com / pisada123)')
   },
   signOut: async () => write(LS_SESSION, null),
   getSession: async () => read(LS_SESSION, null),
@@ -185,9 +190,9 @@ export const demo = {
   // auth de cliente (demo)
   customerSignUp: async ({ nome, email, senha }) => {
     const e = String(email).trim().toLowerCase()
-    if (!nome?.trim() || !e || !senha) throw new Error('Preencha nome, e-mail e senha.')
+    if (!nome?.trim() || !e || !senha) throw codedError('err.fillSignup', 'Preencha nome, e-mail e senha.')
     const customers = read(LS_CUSTOMERS, [])
-    if (customers.some((c) => c.email === e)) throw new Error('Já existe uma conta com esse e-mail.')
+    if (customers.some((c) => c.email === e)) throw codedError('err.emailExists', 'Já existe uma conta com esse e-mail.')
     const customer = { nome: nome.trim(), email: e }
     write(LS_CUSTOMERS, [...customers, { ...customer, senha }])
     write(LS_CUSTOMER, customer)
@@ -196,7 +201,7 @@ export const demo = {
   customerSignIn: async (email, senha) => {
     const e = String(email).trim().toLowerCase()
     const found = read(LS_CUSTOMERS, []).find((c) => c.email === e && c.senha === senha)
-    if (!found) throw new Error('E-mail ou senha inválidos.')
+    if (!found) throw codedError('err.invalidCredentials', 'E-mail ou senha inválidos.')
     const customer = { nome: found.nome, email: found.email }
     write(LS_CUSTOMER, customer)
     return customer

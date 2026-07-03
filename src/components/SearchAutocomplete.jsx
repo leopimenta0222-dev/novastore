@@ -4,8 +4,11 @@ import { Search } from 'lucide-react'
 import { useProducts } from '../hooks/data'
 import { precoFinal } from '../lib/pricing'
 import { formatBRL } from '../lib/format'
+import { useLang } from '../context/LangProvider'
+import { categoryLabel } from '../lib/translations'
 
 export default function SearchAutocomplete({ className }) {
+  const { lang, t } = useLang()
   const [q, setQ] = useState('')
   const [debounced, setDebounced] = useState('')
   const [open, setOpen] = useState(false)
@@ -37,7 +40,7 @@ export default function SearchAutocomplete({ className }) {
           value={q}
           onChange={(e) => { setQ(e.target.value); setOpen(true) }}
           onFocus={() => setOpen(true)}
-          placeholder="Buscar tênis…"
+          placeholder={t('search.placeholder')}
           className="h-10 w-full rounded-full border border-[var(--color-line)] bg-[var(--color-surface)] pl-9 pr-4 text-sm placeholder:text-[var(--color-faint)] focus:border-[var(--color-accent)] focus:outline-none"
         />
       </form>
@@ -51,7 +54,7 @@ export default function SearchAutocomplete({ className }) {
               </div>
               <div className="min-w-0 flex-1">
                 <div className="truncate text-sm font-medium">{p.nome}</div>
-                <div className="text-xs text-[var(--color-faint)]">{p.categoria}</div>
+                <div className="text-xs text-[var(--color-faint)]">{categoryLabel(lang, p.categoria)}</div>
               </div>
               <span className="tnum text-sm font-semibold text-[var(--color-accent)]">{formatBRL(precoFinal(p))}</span>
             </button>

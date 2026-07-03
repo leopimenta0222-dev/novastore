@@ -1,7 +1,9 @@
 import { useEffect } from 'react'
 import { X } from 'lucide-react'
+import { useLang } from '../context/LangProvider'
 
 export default function Modal({ open, onClose, title, children, footer }) {
+  const { t } = useLang()
   useEffect(() => {
     if (!open) return
     const onKey = (e) => e.key === 'Escape' && onClose?.()
@@ -18,7 +20,7 @@ export default function Modal({ open, onClose, title, children, footer }) {
       <div className="reveal relative w-full rounded-t-2xl border border-[var(--color-line)] bg-[var(--color-surface)] shadow-[var(--shadow-card)] sm:max-w-lg sm:rounded-2xl">
         <div className="flex items-center justify-between border-b border-[var(--color-line)] px-6 py-4">
           <h3 className="font-[Archivo] text-lg font-bold uppercase">{title}</h3>
-          <button onClick={onClose} aria-label="Fechar" className="text-[var(--color-muted)] hover:text-[var(--color-text)]"><X className="h-5 w-5" /></button>
+          <button onClick={onClose} aria-label={t('owner.close')} className="text-[var(--color-muted)] hover:text-[var(--color-text)]"><X className="h-5 w-5" /></button>
         </div>
         <div className="px-6 py-5">{children}</div>
         {footer && <div className="flex justify-end gap-3 border-t border-[var(--color-line)] px-6 py-4">{footer}</div>}

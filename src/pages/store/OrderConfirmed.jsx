@@ -3,12 +3,14 @@ import { Link, useSearchParams } from 'react-router-dom'
 import { CheckCircle2, Package, ArrowRight, AlertCircle } from 'lucide-react'
 import { Container, Button, Card, Loading } from '../../components/ui'
 import { useCart } from '../../context/CartProvider'
+import { useLang } from '../../context/LangProvider'
 import { getOrder, markPaid } from '../../lib/db/orders'
 import { formatBRL } from '../../lib/format'
 
 export default function OrderConfirmed() {
   const [params] = useSearchParams()
   const { clear } = useCart()
+  const { t } = useLang()
   const [order, setOrder] = useState(null)
   const [status, setStatus] = useState('loading') // loading | ok | error
   const ran = useRef(false)
@@ -25,15 +27,15 @@ export default function OrderConfirmed() {
           // Fluxo Stripe: confirma o pagamento no servidor
           const res = await fetch(`/api/confirm-order?session_id=${encodeURIComponent(sessionId)}`)
           const json = await res.json()
-          if (!res.ok) throw new Error(json.error || 'Falha ao confirmar.')
+          if (!res.ok) throw new Error(json.error || t('confirm.errConfirm'))
           setOrder(json.order)
         } else if (orderId) {
           const o = await getOrder(orderId)
-          if (!o) throw new Error('Pedido não encontrado.')
+          if (!o) throw new Error(t('confirm.errNotFound'))
           if (o.status === 'pendente') await markPaid(o.id)
           setOrder(o)
         } else {
-          throw new Error('Pedido não informado.')
+          throw new Error(t('confirm.errNoOrder'))
         }
         clear()
         setStatus('ok')
@@ -43,15 +45,15 @@ export default function OrderConfirmed() {
     })()
   }, [orderId, sessionId, clear])
 
-  if (status === 'loading') return <div className="pt-20"><Loading label="Confirmando seu pedido…" /></div>
+  if (status === 'loading') return <div className="pt-20"><Loading label={t('confirm.loading')} /></div>
 
   if (status === 'error') {
     return (
       <Container className="py-20 text-center">
         <AlertCircle className="mx-auto h-10 w-10 text-[var(--color-faint)]" />
-        <h1 className="mt-4 font-[Archivo] text-3xl font-bold uppercase">Algo deu errado</h1>
-        <p className="mt-2 text-[var(--color-muted)]">Não conseguimos confirmar o pedido.</p>
-        <Button as={Link} to="/" className="mt-8">Voltar à loja</Button>
+        <h1 className="mt-4 font-[Archivo] text-3xl font-bold uppercase">{t('confirm.errorTitle')}</h1>
+        <p className="mt-2 text-[var(--color-muted)]">{t('confirm.errorText')}</p>
+        <Button as={Link} to="/" className="mt-8">{t('confirm.backToStore')}</Button>
       </Container>
     )
   }
@@ -64,9 +66,9 @@ export default function OrderConfirmed() {
         <div className="reveal mx-auto flex h-20 w-20 items-center justify-center rounded-full bg-[var(--color-accent)]/15">
           <CheckCircle2 className="h-10 w-10 text-[var(--color-accent)]" />
         </div>
-        <h1 className="reveal mt-6 font-[Archivo] text-4xl font-black uppercase italic sm:text-5xl" style={{ animationDelay: '.08s' }}>Pedido confirmado!</h1>
+        <h1 className="reveal mt-6 font-[Archivo] text-4xl font-black uppercase italic sm:text-5xl" style={{ animationDelay: '.08s' }}>{t('confirm.title')}</h1>
         <p className="reveal mt-3 text-[var(--color-muted)]" style={{ animationDelay: '.16s' }}>
-          Valeu pela compra! Pedido <span className="font-mono text-[var(--color-text)]">#{String(order?.id).slice(0, 8)}</span> — você recebe o rastreio por e-mail.
+          {t('confirm.thanksPre')}<span className="font-mono text-[var(--color-text)]">#{String(order?.id).slice(0, 8)}</span>{t('confirm.thanksPost')}
         </p>
 
         <Card className="reveal mt-8 p-5 text-left" style={{ animationDelay: '.24s' }}>
@@ -79,14 +81,14 @@ export default function OrderConfirmed() {
             ))}
           </ul>
           <div className="mt-4 flex items-center justify-between border-t border-[var(--color-line)] pt-4">
-            <span className="font-semibold">Total</span>
+            <span className="font-semibold">{t('confirm.total')}</span>
             <span className="tnum font-[Archivo] text-xl font-bold text-[var(--color-accent)]">{formatBRL(order?.total)}</span>
           </div>
         </Card>
 
         <div className="reveal mt-6 flex flex-col items-center gap-3" style={{ animationDelay: '.32s' }}>
-          <Button as={Link} to="/produtos" size="lg">Continuar comprando <ArrowRight className="h-4 w-4" /></Button>
-          <Link to="/" className="text-sm text-[var(--color-muted)] hover:text-[var(--color-text)]">Voltar à página inicial</Link>
+          <Button as={Link} to="/produtos" size="lg">{t('confirm.keepShopping')} <ArrowRight className="h-4 w-4" /></Button>
+          <Link to="/" className="text-sm text-[var(--color-muted)] hover:text-[var(--color-text)]">{t('confirm.backHome')}</Link>
         </div>
       </div>
     </Container>

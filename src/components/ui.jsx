@@ -1,6 +1,18 @@
 import { Loader2 } from 'lucide-react'
+import { TRANSLATIONS } from '../lib/translations'
 
 export const cx = (...parts) => parts.filter(Boolean).join(' ')
+
+// Reads the persisted language directly (default label for <Loading/>), so the
+// shared Loading component works even outside places that already hold useLang().
+const currentLoadingLabel = () => {
+  try {
+    const l = localStorage.getItem('novastore.lang') === 'en' ? 'en' : 'pt'
+    return TRANSLATIONS[l]['ui.loading']
+  } catch {
+    return TRANSLATIONS.pt['ui.loading']
+  }
+}
 
 export function Container({ className, children }) {
   return <div className={cx('mx-auto w-full max-w-7xl px-5 sm:px-8', className)}>{children}</div>
@@ -52,8 +64,8 @@ export function Badge({ tone = 'neutral', children, className }) {
 }
 
 export const Spinner = ({ className }) => <Loader2 className={cx('h-5 w-5 animate-spin text-[var(--color-accent)]', className)} />
-export function Loading({ label = 'Carregando…' }) {
-  return <div className="flex flex-col items-center justify-center gap-3 py-16 text-[var(--color-muted)]"><Spinner className="h-7 w-7" /><span className="text-sm">{label}</span></div>
+export function Loading({ label }) {
+  return <div className="flex flex-col items-center justify-center gap-3 py-16 text-[var(--color-muted)]"><Spinner className="h-7 w-7" /><span className="text-sm">{label ?? currentLoadingLabel()}</span></div>
 }
 export const Skeleton = ({ className }) => <div className={cx('animate-pulse rounded-lg bg-[var(--color-surface-2)]', className)} />
 

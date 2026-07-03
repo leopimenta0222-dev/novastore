@@ -4,6 +4,8 @@ import { Minus, Plus, Trash2, ShoppingBag, Tag, X, ArrowRight } from 'lucide-rea
 import { Container, Button, Card, Input, EmptyState, cx } from '../../components/ui'
 import { useCart } from '../../context/CartProvider'
 import { useToast } from '../../context/ToastProvider'
+import { useLang } from '../../context/LangProvider'
+import { shipRegionLabel } from '../../lib/translations'
 import { validateCoupon } from '../../lib/db/coupons'
 import { cartKey } from '../../lib/pricing'
 import { formatBRL } from '../../lib/format'
@@ -11,6 +13,7 @@ import { formatBRL } from '../../lib/format'
 export default function Cart() {
   const { items, setQty, remove, subtotal, desconto, total, coupon, setCoupon, cep, setFreteCep, shipping, frete } = useCart()
   const toast = useToast()
+  const { lang, t } = useLang()
   const navigate = useNavigate()
   const [codigo, setCodigo] = useState('')
   const [checking, setChecking] = useState(false)
@@ -20,10 +23,10 @@ export default function Cart() {
     setChecking(true)
     try {
       const c = await validateCoupon(codigo)
-      if (c) { setCoupon(c); toast.show(`Cupom ${c.codigo} aplicado!`) ; setCodigo('') }
-      else toast.show('Cupom inválido ou expirado.', 'error')
+      if (c) { setCoupon(c); toast.show(t('cart.couponApplied', { code: c.codigo })) ; setCodigo('') }
+      else toast.show(t('cart.couponInvalid'), 'error')
     } catch {
-      toast.show('Não foi possível validar o cupom.', 'error')
+      toast.show(t('cart.couponError'), 'error')
     } finally {
       setChecking(false)
     }
@@ -32,16 +35,16 @@ export default function Cart() {
   if (items.length === 0) {
     return (
       <Container className="py-12">
-        <h1 className="mb-6 font-[Archivo] text-4xl font-bold uppercase">Sacola</h1>
-        <EmptyState icon={ShoppingBag} title="Sua sacola está vazia" text="Bora encontrar o par perfeito."
-          action={<Button as={Link} to="/produtos" className="mt-2">Ver tênis</Button>} />
+        <h1 className="mb-6 font-[Archivo] text-4xl font-bold uppercase">{t('cart.title')}</h1>
+        <EmptyState icon={ShoppingBag} title={t('cart.emptyTitle')} text={t('cart.emptyText')}
+          action={<Button as={Link} to="/produtos" className="mt-2">{t('cart.seeSneakers')}</Button>} />
       </Container>
     )
   }
 
   return (
     <Container className="py-10">
-      <h1 className="mb-6 font-[Archivo] text-4xl font-bold uppercase">Sacola</h1>
+      <h1 className="mb-6 font-[Archivo] text-4xl font-bold uppercase">{t('cart.title')}</h1>
       <div className="grid gap-6 lg:grid-cols-[1fr_360px]">
         {/* Itens */}
         <Card className="divide-y divide-[var(--color-line)]">
@@ -57,7 +60,7 @@ export default function Cart() {
                     <div>
                       <h3 className="font-semibold">{i.nome}</h3>
                       <p className="text-xs text-[var(--color-muted)]">
-                        {[i.tamanho && `Tam ${i.tamanho}`, i.cor].filter(Boolean).join(' · ')}
+                        {[i.tamanho && `${t('cart.size')} ${i.tamanho}`, i.cor].filter(Boolean).join(' · ')}
                       </p>
                     </div>
                     <button onClick={() => remove(key)} className="text-[var(--color-faint)] hover:text-red-400"><Trash2 className="h-4 w-4" /></button>
@@ -79,7 +82,7 @@ export default function Cart() {
         {/* Resumo */}
         <div className="space-y-4">
           <Card className="p-5">
-            <h3 className="font-[Archivo] font-bold uppercase">Cupom</h3>
+            <h3 className="font-[Archivo] font-bold uppercase">{t('cart.coupon')}</h3>
             {coupon ? (
               <div className="mt-3 flex items-center justify-between rounded-lg border border-[var(--color-accent)]/40 bg-[var(--color-accent)]/10 px-3 py-2">
                 <span className="flex items-center gap-2 text-sm text-[var(--color-accent)]"><Tag className="h-4 w-4" /> {coupon.codigo} (-{coupon.desconto_pct}%)</span>
@@ -88,37 +91,37 @@ export default function Cart() {
             ) : (
               <form onSubmit={aplicarCupom} className="mt-3 flex gap-2">
                 <Input value={codigo} onChange={(e) => setCodigo(e.target.value)} placeholder="PISADA10" className="h-11 uppercase" />
-                <Button type="submit" variant="subtle" loading={checking}>Aplicar</Button>
+                <Button type="submit" variant="subtle" loading={checking}>{t('cart.apply')}</Button>
               </form>
             )}
           </Card>
 
           <Card className="p-5">
-            <h3 className="font-[Archivo] font-bold uppercase">Frete</h3>
+            <h3 className="font-[Archivo] font-bold uppercase">{t('cart.shipping')}</h3>
             <div className="mt-3 flex gap-2">
-              <Input value={cep} onChange={(e) => setFreteCep(e.target.value)} placeholder="Seu CEP" inputMode="numeric" className="h-11" maxLength={9} />
+              <Input value={cep} onChange={(e) => setFreteCep(e.target.value)} placeholder={t('cart.yourZip')} inputMode="numeric" className="h-11" maxLength={9} />
             </div>
             {cep && shipping && (
               <p className="mt-2 text-xs text-[var(--color-muted)]">
-                {shipping.regiao} · {frete === 0 ? 'frete grátis' : `${formatBRL(frete)}`} · até {shipping.prazo} dias úteis
+                {shipRegionLabel(lang, shipping.regiao)} · {frete === 0 ? t('cart.freeShipping') : `${formatBRL(frete)}`} · {t('cart.upToDays', { n: shipping.prazo })}
               </p>
             )}
-            {cep && !shipping && <p className="mt-2 text-xs text-[var(--color-faint)]">Digite um CEP válido (8 dígitos).</p>}
+            {cep && !shipping && <p className="mt-2 text-xs text-[var(--color-faint)]">{t('cart.invalidZip')}</p>}
           </Card>
 
           <Card className="p-5">
-            <h3 className="mb-4 font-[Archivo] font-bold uppercase">Resumo</h3>
+            <h3 className="mb-4 font-[Archivo] font-bold uppercase">{t('cart.summary')}</h3>
             <dl className="space-y-2.5 text-sm">
-              <Row label="Subtotal" value={formatBRL(subtotal)} />
-              {desconto > 0 && <Row label="Desconto" value={`- ${formatBRL(desconto)}`} accent />}
-              <Row label="Frete" value={!cep || !shipping ? '—' : frete === 0 ? 'Grátis' : formatBRL(frete)} />
+              <Row label={t('cart.subtotal')} value={formatBRL(subtotal)} />
+              {desconto > 0 && <Row label={t('cart.discount')} value={`- ${formatBRL(desconto)}`} accent />}
+              <Row label={t('cart.shipping')} value={!cep || !shipping ? '—' : frete === 0 ? t('cart.free') : formatBRL(frete)} />
             </dl>
             <div className="mt-4 flex items-center justify-between border-t border-[var(--color-line)] pt-4">
-              <span className="font-semibold">Total</span>
+              <span className="font-semibold">{t('cart.total')}</span>
               <span className="tnum font-[Archivo] text-2xl font-bold text-[var(--color-accent)]">{formatBRL(total)}</span>
             </div>
             <Button className="mt-5 w-full" size="lg" onClick={() => navigate('/checkout')}>
-              Finalizar compra <ArrowRight className="h-4 w-4" />
+              {t('cart.checkout')} <ArrowRight className="h-4 w-4" />
             </Button>
           </Card>
         </div>

@@ -4,7 +4,7 @@ import { demo } from './demo'
 export async function signIn(email, password) {
   if (!isSupabaseConfigured) return demo.signIn(email, password)
   const { data, error } = await supabase.auth.signInWithPassword({ email, password })
-  if (error) throw new Error('E-mail ou senha inválidos.')
+  if (error) throw Object.assign(new Error('E-mail ou senha inválidos.'), { code: 'err.invalidCredentials' })
   return data.session
 }
 

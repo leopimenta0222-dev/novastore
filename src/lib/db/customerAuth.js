@@ -13,7 +13,7 @@ export async function customerSignUp({ nome, email, senha }) {
 export async function customerSignIn(email, senha) {
   if (!isSupabaseConfigured) return demo.customerSignIn(email, senha)
   const { data, error } = await supabase.auth.signInWithPassword({ email, password: senha })
-  if (error) throw new Error('E-mail ou senha inválidos.')
+  if (error) throw Object.assign(new Error('E-mail ou senha inválidos.'), { code: 'err.invalidCredentials' })
   return fromUser(data.user)
 }
 
